@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSwap — Peer Skill Exchange</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">SS</div>
+      <div>
+        <h1>SkillSwap</h1>
+        <p class="subtitle">Peer Skill Exchange &amp; Time-Credit Platform</p>
+      </div>
+      <span class="roll-pill" id="rollBadge">Roll No: 2601030102</span>
+    </div>
+
+    <div class="member-controls">
+      <label for="memberSelect">Active Member:</label>
+      <select id="memberSelect"></select>
+      <span class="credit-pill" id="headerBalance">10 Credits</span>
+      <button id="resetDemoBtn" class="btn btn-ghost" title="Restore initial demo data">Reset Demo</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" aria-label="Main Navigation">
+    <button class="tab-btn active" data-tab="marketplace">Marketplace</button>
+    <button class="tab-btn" data-tab="wallet">Credit Wallet</button>
+    <button class="tab-btn" data-tab="sessions">My Sessions</button>
+    <button class="tab-btn" data-tab="mentor">Mentor Desk</button>
+  </nav>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- 1. MARKETPLACE -->
+    <section id="tab-marketplace" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Skill Marketplace</h2>
+          <p class="muted">Browse peer offers, book an open slot, or spot 2-way mutual skill swaps.</p>
+        </div>
+        <span class="badge" id="offerCountBadge">0 offers</span>
+      </div>
+
+      <!-- UNIQUE FEATURE 1: 2-Way Mutual Swap Radar -->
+      <div class="radar-banner">
+        <div class="radar-left">
+          <strong>🤝 2-Way Swap Radar — Skills I Want to Learn:</strong>
+          <div id="learningGoalsChips" class="chips-row"></div>
+        </div>
+        <label class="toggle-pill">
+          <input type="checkbox" id="mutualOnlyToggle" />
+          <span>Show Mutual Swaps Only</span>
+        </label>
+      </div>
+
+      <div class="filters-bar">
+        <input type="text" id="searchInput" placeholder="Search by skill title or mentor name..." />
+        <select id="categoryFilter">
+          <option value="ALL">All Categories</option>
+        </select>
+        <select id="levelFilter">
+          <option value="ALL">All Levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+        <select id="sortSelect">
+          <option value="rating-desc">Sort: Highest Rated</option>
+          <option value="cost-asc">Sort: Credits (Low → High)</option>
+          <option value="cost-desc">Sort: Credits (High → Low)</option>
+        </select>
+      </div>
+
+      <div id="marketplaceGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- 2. CREDIT WALLET -->
+    <section id="tab-wallet" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Credit Wallet</h2>
+          <p class="muted">Every new member starts with 10 credits. Balance always equals starting credits + ledger sum.</p>
+        </div>
+      </div>
+
+      <div class="wallet-summary">
+        <div class="stat-card">
+          <span class="stat-label">Starting Credits</span>
+          <strong class="stat-value">10</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Ledger Net Change</span>
+          <strong class="stat-value" id="walletNetChange">0</strong>
+        </div>
+        <div class="stat-card highlight">
+          <span class="stat-label">Current Balance</span>
+          <strong class="stat-value" id="walletBalance">10</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Pending Mentor Escrow</span>
+          <strong class="stat-value" id="walletEscrow">0</strong>
+        </div>
+      </div>
+
+      <!-- UNIQUE FEATURE 2: System-Wide Credit Conservation Audit -->
+      <div id="systemAuditBanner" class="audit-banner"></div>
+
+      <div class="card">
+        <h3>Transaction Ledger</h3>
+        <div id="ledgerContainer"></div>
+      </div>
+    </section>
+
+    <!-- 3. MY SESSIONS -->
+    <section id="tab-sessions" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>My Sessions</h2>
+          <p class="muted">Max 3 active bookings. Cancel ≥ 2 hrs before start for 100% refund, &lt; 2 hrs for 50% (rounded down).</p>
+        </div>
+        <span class="badge" id="activeBookingCountBadge">0 / 3 active</span>
+      </div>
+
+      <div id="mySessionsList" class="stack-list"></div>
+    </section>
+
+    <!-- 4. MENTOR DESK -->
+    <section id="tab-mentor" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Mentor Desk</h2>
+          <p class="muted">Create new skill offers, view learner prep goals, and mark sessions Completed after they start.</p>
+        </div>
+      </div>
+
+      <div class="mentor-layout">
+        <div class="card">
+          <h3>Create Skill Offer</h3>
+          <form id="createOfferForm" class="form-stack">
+            <label>
+              Skill Title *
+              <input type="text" id="offerTitle" placeholder="e.g., Python Data Structures" required />
+            </label>
+
+            <div class="form-row">
+              <label>
+                Category *
+                <select id="offerCategory" required>
+                  <option value="Programming">Programming</option>
+                  <option value="Design">Design</option>
+                  <option value="Music">Music</option>
+                  <option value="Languages">Languages</option>
+                  <option value="Academics">Academics</option>
+                </select>
+              </label>
+              <label>
+                Level *
+                <select id="offerLevel" required>
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                Duration *
+                <select id="offerDuration" required>
+                  <option value="30">30 minutes</option>
+                  <option value="60">60 minutes</option>
+                </select>
+              </label>
+              <label>
+                Credit Cost (1–5) *
+                <input type="number" id="offerCost" min="1" max="5" value="2" required />
+              </label>
+            </div>
+
+            <div class="slots-builder">
+              <label>Add Time Slots (next 7 days, at least 1) *</label>
+              <div class="form-row">
+                <input type="datetime-local" id="slotDateTimeInput" />
+                <button type="button" id="addSlotBtn" class="btn btn-secondary">+ Add Slot</button>
+              </div>
+              <ul id="draftSlotsList" class="draft-slots"></ul>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Publish Offer</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Bookings on Your Offers</h3>
+          <div id="mentorBookingsList" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOOKING MODAL -->
+  <div id="bookingModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalOfferTitle">Book Session</h3>
+        <button id="closeModalBtn" class="btn-icon" aria-label="Close">&times;</button>
+      </div>
+      <p id="modalOfferMeta" class="muted"></p>
+
+      <!-- UNIQUE FEATURE 3: Pre-session Focus Goal -->
+      <div class="focus-note-box">
+        <label for="bookingFocusNote">What do you want to focus on? (optional)</label>
+        <input type="text" id="bookingFocusNote" maxlength="100" placeholder="e.g., Need help debugging loops & lists" />
+      </div>
+
+      <div id="modalSlotsList" class="slots-list"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
